@@ -1,0 +1,19 @@
+[package]
+name = "komadesk-desktop"
+version = "1.0.0"
+edition = "2021"
+description = "KomaDesk native desktop shell (Tauri v2)"
+build = "build.rs"
+
+[lib]
+name = "komadesk_desktop_lib"
+path = "src/lib.rs"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[dependencies]
+komadesk = { path = ".." }
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
