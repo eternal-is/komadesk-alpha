@@ -28,21 +28,38 @@ jobs:
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
             native/target/
-          key: ${{ runner.os }}-cargo-${{ hashFiles('native/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-v2-${{ hashFiles('native/Cargo.lock') }}
 
-      - name: Build KomaDesk Alpha (.exe)
+      - name: Build Standalone Binary (komadesk-alpha.exe)
         working-directory: native
         run: cargo build --release --bin komadesk
 
-      - name: Stage binary
-        shell: pwsh
-        run: Copy-Item "native/target/release/komadesk.exe" "komadesk-alpha.exe"
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version "^2" --locked
 
-      - name: Publish Release
+      - name: Generate Tauri Icons & Build Windows Installers (NSIS + MSI)
+        working-directory: native/tauri-shell
+        shell: pwsh
+        run: |
+          cargo tauri icon ../assets/images/cover-kurogane.png
+          cargo tauri build --bundles nsis,msi
+
+      - name: Stage Release Artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release_assets | Out-Null
+          Copy-Item "native/target/release/komadesk.exe" "release_assets/komadesk-alpha.exe"
+          Get-ChildItem -Recurse "native/target/release/bundle" -Include *.exe,*.msi | ForEach-Object {
+            Copy-Item $_.FullName "release_assets/"
+          }
+          Get-ChildItem "release_assets/"
+
+      - name: Publish Release (Latest)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.1.0-alpha' }}
-          name: "KomaDesk Alpha (Windows)"
-          prerelease: true
+          name: "KomaDesk Alpha (Windows Installer + Portable)"
+          prerelease: false
+          make_latest: true
           generate_release_notes: true
-          files: komadesk-alpha.exe
+          files: release_assets/*
