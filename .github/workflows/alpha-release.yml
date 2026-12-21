@@ -35,14 +35,15 @@ jobs:
         run: cargo build --release --bin komadesk
 
       - name: Install Tauri CLI
-        run: cargo install tauri-cli --version "^2" --locked
-
-      - name: Generate Tauri Icons & Build Windows Installers (NSIS + MSI)
-        working-directory: native/tauri-shell
         shell: pwsh
         run: |
-          cargo tauri icon ../assets/images/cover-kurogane.png
-          cargo tauri build --bundles nsis,msi
+          if (!(Get-Command cargo-tauri -ErrorAction SilentlyContinue)) {
+            cargo install tauri-cli --version "^2" --locked
+          }
+
+      - name: Build Windows Installers (NSIS + MSI)
+        working-directory: native/tauri-shell
+        run: cargo tauri build --bundles nsis,msi
 
       - name: Stage Release Artifacts
         shell: pwsh
